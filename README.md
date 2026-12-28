@@ -8,7 +8,7 @@ Projeto de análise de dados e Business Intelligence (*end-to-end*) desenvolvido
 Traduzir séries temporais macroeconômicas oficiais em indicadores visuais acionáveis para responder as três perguntas centrais de política financeira:
 1. **Como a taxa básica de juros (Selic) reage aos choques de inflação (IPCA)?**
 2. **Em quais momentos a política monetária atuou de forma expansionista (juro real negativo) ou contracionista (juro real elevado)?**
-3. **Qual o impacto da defasagem monetária sobre o custo de financiamento e a alocação do capital?**
+3. **Qual o impacto da defasagem monetária sobre o custo de financiamento e a alocação de capital?**
 ---
 ## Arquitetura e Stack Tecnológica 
 O pipeline foi estruturado simulando um fluxo corporativo de engenharia e análise de dados:
