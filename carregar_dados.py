@@ -1,5 +1,6 @@
 import pandas as pd
-from sqlalchemy import create_engine, text
+import ipeadatapy as ipea
+from sqlalchemy import create_engine, text, Numeric, Date
 from urllib.parse import quote_plus
 
 # Correção de caracteres especiais
@@ -29,5 +30,34 @@ ipca_mensal = df_ipca.dropna(subset=['mes_referencia'])[['mes_referencia','ipca_
 df_final = pd.merge(selic_mensal, ipca_mensal, on='mes_referencia', how='left').sort_values('mes_referencia')
 df_final.to_sql('tb_politica_financeira', engine, if_exists='replace', index=False)
 
-print(f"Total de meses carregados: {len(df_final)}")
+#Criando coluna expectativa
+df_exp = ipea.timeseries('BM12_IPCAEXP1212').reset_index()
+df_exp = df_exp[['DATE', 'VALUE ((% a.a.))']].rename(
+    columns={'DATE': 'mes_referencia', 'VALUE ((% a.a.))': 'ipca_expectativa_12m_pct'}
+)
+df_exp['mes_referencia'] = pd.to_datetime(df_exp['mes_referencia']).dt.to_period('M').dt.to_timestamp()
+
+#Inserindo ipca_expectativa_12m_pct em df_final
+df_final.to_sql(
+    name='tb_politica_financeira',
+    con=engine,
+    if_exists='replace',
+    index=False,
+    dtype={
+        'mes_referencia': Date(),
+        'selic_meta_aa': Numeric(10, 4),
+        'ipca_mensal_pct': Numeric(10, 4),
+        'ipca_expectativa_12m_pct': Numeric(10, 4)
+    }
+)
+# Garante que ambas as colunas 'mes_referencia' tenham exatamente o mesmo tipo (datetime64[ns])
+df_final['mes_referencia'] = pd.to_datetime(df_final['mes_referencia'])
+df_exp['mes_referencia'] = pd.to_datetime(df_exp['mes_referencia'])
+
+df_final = pd.merge(df_final, df_exp, on='mes_referencia', how='left')
+
+#Atualizando a tabela df_final
+df_final.to_sql('tb_politica_financeira', engine, if_exists='replace', index=False)
+
+print("Colunas do df_final:", df_final.columns.tolist())
 print(df_final.tail())
