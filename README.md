@@ -1,64 +1,27 @@
-# Monitor de Política Monetária: Selic, IPCA e Juros Real no Brasil
-Projeto de análise de dados e Business Intelligence (*end-to-end*) desenvolvido para monitorar os ciclos da política monetária brasileira, a dinâmica inflacionária e o comportamento da taxa de juros real ao longo de mais de 27 anos (335 meses).
+# Monitor de Política Monetária: Selic, IPCA e Juros Reais (v2.0)
+Pipeline analítico desenvolvido em Python, PostgreSQL e Power BI para acompanhar os ciclos econômicos brasileiros desde 1999, contrastando a taxa de juros real realizada (Ex-Post) com a taxa projetada pelo mercado (Ex-Ante).
 ![Preview do Dashboard](dashboardd.png)
 
 ---
-## Objetivo do Projeto
+## O que há de novo na v2.0
 
-Traduzir séries temporais macroeconômicas oficiais em indicadores visuais acionáveis para responder as três perguntas centrais de política financeira:
-1. **Como a taxa básica de juros (Selic) reage aos choques de inflação (IPCA)?**
-2. **Em quais momentos a política monetária atuou de forma expansionista (juro real negativo) ou contracionista (juro real elevado)?**
-3. **Qual o impacto da defasagem monetária sobre o custo de financiamento e a alocação de capital?**
+*  **Visão Prospectiva (Ex-Ante)**: Incorporação das expectativas de inflação para 12 meses, permitindo avaliar o grau de aperto monetário olhando para frente.
+* **Análise de Spread**: Criação de indicadores de diferencial entre os juros reais projetados e efetivos para medir a ancoragem das expectativas de mercado.
+* **KPIs Executivos**: Cartões dinâmicos configurados para destacar automaticamente o fechamento mais recente da base histórica.
 ---
-## Arquitetura e Stack Tecnológica 
-O pipeline foi estruturado simulando um fluxo corporativo de engenharia e análise de dados:
-```text
-[Dados Abertos BCB (csv)]-> [Python / Pandas]-> [PostgreSQL] -> [Power BI / DAX]
-```
-**Fonte de Dados**: _Sistema Gerenciador de Séries Temporais (SGS) do Banco do Brasil_:
-
-* **Série 432**: Taxa de juros - Meta Selic definida pelo Copom (% a.a.).
-* **Série 433**: Índice Nacional de Preços ao Consumidor Amplo - IPCA (variação % mensal).
-
-**ETL e Tratamento (`Python`)**: Uso das bibliotecas `pandas` e `SQLAlchemy` para padronização temporal (`YYYY-MM-01`), tratamento de tipos decimais e consolidação de bases em tabela analítica (`tb_politica_financeira`).
-
-**Banco de Dados (`PostgreSQL`)**: Armazenamento estruturado das tabelas de staging e da tabela consolidada. 
-
-**Modelagem e Vicualização (`Power BI`)**: Estruturação em _Star Schema_ com tabela dimensão calendário (`dCalendario`) e criação de medidas dinâmicas em `DAX`.
+## Principais Insights Analíticos
+ 
+* **Retrato Atual (Fechamento nov/2026)**: Com a taxa básica em 13,75% a.a. frente a uma inflação acumulada de 4,82%, o Juro Real Ex-Post encerrou o período em 8,52% a.a. — um patamar fortemente restritivo. Sob a ótica prospectiva, o Juro Real Ex-Ante posicionou-se em 7,87% a.a., refletindo a expectativa de inflação de 5,45% para os próximos 12 meses.
+* **Sinalização do Spread (-0,65 p.p.)**: O spread negativo de -0,65 p.p. entre o juro real esperado e o realizado mostra que o mercado projeta uma aceleração inflacionária à frente (+0,63 p.p. acima do IPCA acumulado atual), corroendo parte do aperto monetário nominal vigente e exigindo postura vigilante da autoridade monetária.
+* **Antecipação de Ciclo (Ex-Ante vs. Ex-Post)**: Ao longo da série histórica, nos pontos de virada monetária, o juro real Ex-Ante reage antes do Ex-Post. Quando a inflação passada ainda está pressionada, mas o mercado já precifica desaceleração futura, o aperto real prospectivo antecipa o ciclo de cortes.
+* **Defasagem e Assimetria**: Os ciclos de alta da taxa básica costumam ocorrer de forma rápida para conter choques de preços, seguidos por platôs prolongados de juro real elevado antes do início da flexibilização monetária.
+* **Nota Metodológica (2001)**: Enquanto a análise Ex-Post cobre todo o regime de metas desde 1999, as curvas Ex-Ante e de Spread iniciam em julho de 2001, marco inicial da série sistemática de expectativas de 12 meses do Boletim Focus.
 
 ---
-## Metodologia e Fórmulas DAX
-Para garantir rigor técnico financeiro, o cálculo da inflação acumulada e do juro real evita somas simples e aplica capitalização composta:
-1. **IPCA Acumulado em 12 Meses (Capitalização Composta)**
-   
-   Calcula o produto acumulado dos fatores mensais (1+i<sub>t</sub>) em uma janela móvel de 12 meses:
-
-   ```dax
-    IPCA Acumulado 12M =
-    VAR Janela12Meses =
-        DATESINPERIOD(
-            dCalendario[Date], 
-            MAX(dCalendario[Date], 
-            -12, 
-            MONTH
-        ) 
-    RETURN 
-    CALCULATE(
-        PRODUCTX(
-            tb_politica_financeira, 1 + (tb_politica_financeira[ipca_mensal_pct] / 100)
-            ) -1,
-            Janela12Meses
-            )
-    ```
- 2. **Taxa de Juros Real Ex-Post (Equação de Fisher)**
-    
-    Desconta a inflação acumulada nos últimos 12 meses da taxa nominal vigente:
-
-    ```dax
-    Juro Real Ex-Post a.a. = 
-    DIVIDE(1 + [Selic Meta a.a.], 1 + [IPCA Acumulado 12M]) - 1 
-    ```
-
+## Arquivos do Projeto
+* `carregar_dados.py`: Pipeline completo de extração via API, tratamento temporal e carga no PostgreSQL.
+* `monitor_politica_monetaria.pbix`: Relatório interativo com medidas DAX, cartões de KPI e gráficos comparativos.
+* `dashboardd.png`: Captura atualizada do painel executivo.
 ---
 ## Principais Conclusões Analíticas 
 * **Defasagem de Transmissão Monetária**: Os ciclos históricos demonstram que a resposta da Selic ocorre com atraso em relação à aceleração do IPCA, exigindo manutenção de taxas elevadas por vários trimestres para reancorar os preços.
@@ -73,9 +36,9 @@ Para garantir rigor técnico financeiro, o cálculo da inflação acumulada e do
 * `dashboard.png`: Captura de tela do relatório final.
 
 ---
-## Próximos Passos (Roadmap v2.0)
-* [ ] Integrar a expectativa de inflação para os próximos 12 meses (**Boletim Focus / Ipeadata**) para calcular o **Juro Real Ex-Ante**.
-* [ ] Adicionar a série histórica da **Dívida Pública Federal (Tesouro Transparente)** para cruzar o custo médio de emissão com os ciclos da Selic.
+## Roadmap
+* [x] **v2.0**: Integrar expectativas de inflação 12M para cálculo do **Juro Real Ex-Ante** e análise de **Spread**.
+* [ ] **v3.0**: Cruzar os ciclos de juro real com o custo médio e o estoque da **Dívida Pública Federal** (Tesouro Transparente).
 
 ---
 
